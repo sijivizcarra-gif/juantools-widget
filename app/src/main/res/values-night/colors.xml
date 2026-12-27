@@ -3,4 +3,10 @@
     <color name="ink">#F8F7FF</color>
     <color name="mute">#C4C0DC</color>
     <color name="brand">#B5A8FF</color>
+    <color name="lime">#3D5228</color>
+    <color name="lilac">#453A6B</color>
+    <color name="pink">#593841</color>
+    <color name="cream">#544A34</color>
+    <color name="mint">#2C4E38</color>
+    <color name="due">#FF8A80</color>
 </resources>

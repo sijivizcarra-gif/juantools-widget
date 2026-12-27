@@ -3,7 +3,15 @@
     <string name="title">JuanTools</string>
     <string name="updated">Widget updated</string>
     <string name="failed">Could not update the widget</string>
-    <string name="how_to">Add the widget to your home screen, then tap "Update widget" in JuanTools.</string>
+    <string name="how_to">Long press your home screen, tap Widgets, then pick JuanTools.</string>
+    <color name="lime">#DCEEB1</color>
+    <color name="lilac">#C5B0F4</color>
+    <color name="pink">#EFD4D4</color>
+    <color name="cream">#F4ECD6</color>
+    <color name="mint">#C8E6CD</color>
+    <color name="due">#D6453D</color>
+    <string name="tasks_name">Deadlines and tasks</string>
+    <string name="cal_name">Study calendar</string>
     <color name="card">#FFFFFF</color>
     <color name="ink">#1E1B2E</color>
     <color name="mute">#645F7A</color>

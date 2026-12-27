@@ -14,11 +14,17 @@
                 <data android:scheme="juantools" android:host="update" />
             </intent-filter>
         </activity>
-        <receiver android:name=".JuanWidget" android:exported="true">
+        <receiver android:name=".JuanWidget" android:label="@string/tasks_name" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
+        </receiver>
+        <receiver android:name=".CalendarWidget" android:label="@string/cal_name" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cal_info" />
         </receiver>
     </application>
 </manifest>

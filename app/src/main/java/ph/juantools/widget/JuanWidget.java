@@ -7,6 +7,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.view.View;
 import android.widget.RemoteViews;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -31,30 +32,45 @@ public class JuanWidget extends AppWidgetProvider {
 
     private static RemoteViews views(Context context) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget);
-        String deadlines = "No deadlines", tasks = "Tap \"Update widget\" in JuanTools", goals = "";
-        String saved = context.getSharedPreferences("widget", Context.MODE_PRIVATE).getString("data", null);
-        if (saved != null) {
-            try {
-                JSONObject data = new JSONObject(saved);
-                deadlines = deadlines(data.optJSONArray("d"));
-                JSONArray list = data.optJSONArray("t");
-                StringBuilder text = new StringBuilder();
-                for (int i = 0; list != null && i < Math.min(3, list.length()); i++) {
-                    if (i > 0) text.append('\n');
-                    text.append("\u2022 ").append(list.getString(i));
-                }
-                tasks = text.length() > 0 ? text.toString() : "All tasks done";
-                JSONArray goal = data.optJSONArray("g");
-                if (goal != null && goal.optInt(1) > 0) goals = "Goals " + goal.optInt(0) + "/" + goal.optInt(1);
-            } catch (Exception ignored) { }
+        String deadlines = "No deadlines", goals = "Goals 0/0";
+        String[] tasks = { "Tap \"Add to widget\" in JuanTools", "", "" };
+        JSONObject data = data(context);
+        if (data != null) {
+            deadlines = deadlines(data.optJSONArray("d"));
+            JSONArray list = data.optJSONArray("t");
+            for (int i = 0; i < 3; i++) {
+                String text = list == null ? "" : list.optString(i, "");
+                tasks[i] = text.isEmpty() ? "" : "\u25CB  " + text;
+            }
+            if (tasks[0].isEmpty()) tasks[0] = "All tasks done";
+            JSONArray goal = data.optJSONArray("g");
+            if (goal != null) goals = "Goals " + goal.optInt(0) + "/" + goal.optInt(1);
         }
-        views.setTextViewText(R.id.deadlines, deadlines);
-        views.setTextViewText(R.id.tasks, tasks);
+        String[] due = deadlines.split("\n", 2);
+        line(views, R.id.d1, due[0]);
+        line(views, R.id.d2, due.length > 1 ? due[1] : "");
+        int[] ids = { R.id.t1, R.id.t2, R.id.t3 };
+        for (int i = 0; i < 3; i++) line(views, ids[i], tasks[i]);
         views.setTextViewText(R.id.goals, goals);
-        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(UpdateActivity.SITE));
-        views.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(context, 0, open,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        views.setOnClickPendingIntent(R.id.root, open(context));
         return views;
+    }
+
+    static void line(RemoteViews views, int id, String text) {
+        views.setTextViewText(id, text);
+        views.setViewVisibility(id, text.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    static JSONObject data(Context context) {
+        String saved = context.getSharedPreferences("widget", Context.MODE_PRIVATE).getString("data", null);
+        if (saved == null) return null;
+        try { return new JSONObject(saved); } catch (Exception e) { return null; }
+    }
+
+    static PendingIntent open(Context context) {
+        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(UpdateActivity.SITE));
+        return PendingIntent.getActivity(context, 0, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     /** The two nearest deadlines. Days are counted again on every refresh. */
