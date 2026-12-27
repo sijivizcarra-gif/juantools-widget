@@ -43,7 +43,10 @@ public class CalendarWidget extends AppWidgetProvider {
 
     private static RemoteViews views(Context context, int height) {
         String pack = context.getPackageName();
-        RemoteViews views = new RemoteViews(pack, R.layout.widget_cal);
+        Calendar mo = new GregorianCalendar();
+        mo.set(Calendar.DAY_OF_MONTH, 1);
+        boolean small = height < 90 + (mo.get(Calendar.DAY_OF_WEEK) - 1 + mo.getActualMaximum(Calendar.DAY_OF_MONTH) + 6) / 7 * 34;
+        RemoteViews views = new RemoteViews(pack, small ? R.layout.widget_cal_small : R.layout.widget_cal);
         JSONObject data = JuanWidget.data(context);
         JSONObject notes = data == null ? null : data.optJSONObject("c");
         JSONArray deadlines = data == null ? null : data.optJSONArray("d");
@@ -63,7 +66,7 @@ public class CalendarWidget extends AppWidgetProvider {
 
         views.removeAllViews(R.id.grid);
         for (int start = 0; start < blank + days; start += 7) {
-            RemoteViews row = new RemoteViews(pack, R.layout.cal_row);
+            RemoteViews row = new RemoteViews(pack, small ? R.layout.cal_row_small : R.layout.cal_row);
             for (int i = start; i < start + 7; i++) {
                 RemoteViews cell = new RemoteViews(pack, R.layout.cal_cell);
                 int day = i - blank + 1;
