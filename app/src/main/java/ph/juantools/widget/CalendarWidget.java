@@ -4,6 +4,11 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
+import android.os.Bundle;
+import android.graphics.Typeface;
+import android.text.SpannableString;
+import android.text.style.StyleSpan;
+import android.view.View;
 import android.widget.RemoteViews;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -21,17 +26,22 @@ import org.json.JSONObject;
 public class CalendarWidget extends AppWidgetProvider {
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        for (int id : ids) manager.updateAppWidget(id, views(context));
+        for (int id : ids) manager.updateAppWidget(id, views(context, JuanWidget.height(manager, id)));
+    }
+
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
+        manager.updateAppWidget(id, views(context, JuanWidget.height(manager, id)));
     }
 
     static void refresh(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         for (int id : manager.getAppWidgetIds(new ComponentName(context, CalendarWidget.class))) {
-            manager.updateAppWidget(id, views(context));
+            manager.updateAppWidget(id, views(context, JuanWidget.height(manager, id)));
         }
     }
 
-    private static RemoteViews views(Context context) {
+    private static RemoteViews views(Context context, int height) {
         String pack = context.getPackageName();
         RemoteViews views = new RemoteViews(pack, R.layout.widget_cal);
         JSONObject data = JuanWidget.data(context);
@@ -45,6 +55,7 @@ public class CalendarWidget extends AppWidgetProvider {
 
         Calendar now = new GregorianCalendar();
         int year = now.get(Calendar.YEAR), month = now.get(Calendar.MONTH), today = now.get(Calendar.DAY_OF_MONTH);
+        views.setTextViewText(R.id.head_title, JuanWidget.title(context));
         views.setTextViewText(R.id.month, now.getDisplayName(Calendar.MONTH, Calendar.LONG, Locale.US) + " " + year);
         Calendar first = new GregorianCalendar(year, month, 1);
         int blank = first.get(Calendar.DAY_OF_WEEK) - 1;
@@ -60,12 +71,13 @@ public class CalendarWidget extends AppWidgetProvider {
                 boolean real = day >= 1 && day <= days;
                 cell.setTextViewText(R.id.num, real ? String.valueOf(day) : "");
                 if (real && day == today) {
-                    cell.setInt(R.id.num, "setBackgroundResource", R.drawable.today);
+                    cell.setInt(R.id.cell, "setBackgroundResource", R.drawable.today);
                     cell.setTextColor(R.id.num, context.getColor(R.color.card));
                 }
                 int dot = 0;
                 if (real && due.contains(key)) dot = context.getColor(R.color.due);
                 else if (real && notes != null && notes.has(key)) dot = context.getColor(R.color.brand);
+                if (real && day == today && dot != 0) dot = context.getColor(R.color.card);
                 cell.setTextColor(R.id.dot, dot);
                 row.addView(R.id.row, cell);
             }
@@ -81,18 +93,24 @@ public class CalendarWidget extends AppWidgetProvider {
             }
         }
         Collections.sort(upcoming);
-        String[] lines = { "No upcoming notes", "" };
-        for (int i = 0; i < Math.min(2, upcoming.size()); i++) {
+        CharSequence[] lines = { "No upcoming notes", "", "", "" };
+        for (int i = 0; i < Math.min(4, upcoming.size()); i++) {
             String[] date = upcoming.get(i).split("-");
             try {
                 Calendar c = new GregorianCalendar(Integer.parseInt(date[0]), Integer.parseInt(date[1]) - 1, Integer.parseInt(date[2]));
-                lines[i] = c.getDisplayName(Calendar.MONTH, Calendar.SHORT, Locale.US) + " " + c.get(Calendar.DAY_OF_MONTH)
-                        + "  " + notes.optString(upcoming.get(i)).replace('\n', ' ');
+                String when = c.getDisplayName(Calendar.MONTH, Calendar.SHORT, Locale.US) + " " + c.get(Calendar.DAY_OF_MONTH);
+                SpannableString line = new SpannableString(when + "   " + notes.optString(upcoming.get(i)).replace('\n', ' '));
+                line.setSpan(new StyleSpan(Typeface.BOLD), 0, when.length(), 0);
+                lines[i] = line;
             } catch (Exception ignored) { }
         }
-        JuanWidget.line(views, R.id.n1, lines[0]);
-        JuanWidget.line(views, R.id.n2, lines[1]);
-        views.setOnClickPendingIntent(R.id.root, JuanWidget.open(context));
+        // Header, weekdays and label take about 90dp, each week 34dp, each note 34dp.
+        int room = height - 90 - (blank + days + 6) / 7 * 34;
+        int count = Math.max(0, Math.min(4, room / 34));
+        int[] ids = { R.id.n1, R.id.n2, R.id.n3, R.id.n4 };
+        for (int i = 0; i < ids.length; i++) JuanWidget.line(views, ids[i], i < count ? lines[i] : "");
+        views.setViewVisibility(R.id.notes_label, count > 0 ? View.VISIBLE : View.GONE);
+        views.setOnClickPendingIntent(R.id.card_box, JuanWidget.open(context));
         return views;
     }
 }
