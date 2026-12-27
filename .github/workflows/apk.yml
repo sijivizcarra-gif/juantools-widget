@@ -14,7 +14,12 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.7" }
+      - run: echo "$KEYSTORE_B64" | base64 -d > app/widget.keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
       - run: gradle assembleRelease
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       - run: cp app/build/outputs/apk/release/app-release.apk juantools-widget.apk
       - uses: actions/upload-artifact@v4
         with: { name: juantools-widget, path: juantools-widget.apk }

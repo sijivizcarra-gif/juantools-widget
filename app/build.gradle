@@ -14,9 +14,9 @@ android {
     signingConfigs {
         app {
             storeFile file("widget.keystore")
-            storePassword "juantools"
+            storePassword System.getenv("KEYSTORE_PASSWORD")
             keyAlias "widget"
-            keyPassword "juantools"
+            keyPassword System.getenv("KEYSTORE_PASSWORD")
         }
     }
     buildTypes { release { signingConfig signingConfigs.app } }
