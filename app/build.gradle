@@ -1,0 +1,23 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "ph.juantools.widget"
+    compileSdk 34
+    defaultConfig {
+        applicationId "ph.juantools.widget"
+        minSdk 23
+        targetSdk 34
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)
+        versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1")
+    }
+    // The same key on every build, so a new APK installs over the old one.
+    signingConfigs {
+        app {
+            storeFile file("widget.keystore")
+            storePassword "juantools"
+            keyAlias "widget"
+            keyPassword "juantools"
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.app } }
+}

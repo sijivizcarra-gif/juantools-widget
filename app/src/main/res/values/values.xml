@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">JuanTools Widget</string>
+    <string name="title">JuanTools</string>
+    <string name="updated">Widget updated</string>
+    <string name="failed">Could not update the widget</string>
+    <string name="how_to">Add the widget to your home screen, then tap "Update widget" in JuanTools.</string>
+    <color name="card">#FFFFFF</color>
+    <color name="ink">#1E1B2E</color>
+    <color name="mute">#645F7A</color>
+    <color name="brand">#6353E5</color>
+</resources>
