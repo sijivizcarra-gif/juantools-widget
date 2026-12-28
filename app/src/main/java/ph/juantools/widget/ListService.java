@@ -33,8 +33,8 @@ public class ListService extends RemoteViewsService {
             @Override public int getCount() { return rows.size(); }
             @Override public RemoteViews getViewAt(int i) { return i < rows.size() ? rows.get(i).views : null; }
             @Override public RemoteViews getLoadingView() { return null; }
-            // label, chip, task and week rows
-            @Override public int getViewTypeCount() { return 4; }
+            // label, chip, note, task and week rows
+            @Override public int getViewTypeCount() { return 5; }
             @Override public long getItemId(int i) { return i; }
             @Override public boolean hasStableIds() { return false; }
         };

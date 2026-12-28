@@ -49,7 +49,7 @@ public class CalendarWidget extends AppWidgetProvider {
         int height = JuanWidget.height(context, manager, id);
         boolean scroll = all > height;
         // Room for the whole month plus the label and one note.
-        boolean monthFits = top + 62 <= height;
+        boolean monthFits = top + 58 <= height;
 
         RemoteViews views = new RemoteViews(context.getPackageName(), scroll ? R.layout.widget_cal_scroll : R.layout.widget_cal);
         Calendar now = new GregorianCalendar();
@@ -103,7 +103,7 @@ public class CalendarWidget extends AppWidgetProvider {
                 row.addView(R.id.row, cell);
             }
             row.setOnClickFillInIntent(R.id.row, new Intent());
-            weeks.add(new JuanWidget.Row(row, Math.round(32 * scale)));
+            weeks.add(new JuanWidget.Row(row, Math.round(34 * scale)));
         }
         return weeks;
     }
@@ -131,10 +131,10 @@ public class CalendarWidget extends AppWidgetProvider {
                 String when = c.getDisplayName(Calendar.MONTH, Calendar.SHORT, Locale.US) + " " + c.get(Calendar.DAY_OF_MONTH);
                 SpannableString line = new SpannableString(when + "   " + notes.optString(key).replace('\n', ' '));
                 line.setSpan(new StyleSpan(Typeface.BOLD), 0, when.length(), 0);
-                rows.add(JuanWidget.row(context, R.layout.item_chip, line, chips[(rows.size() - 1) % 4], 38));
+                rows.add(JuanWidget.row(context, R.layout.item_note, line, chips[(rows.size() - 1) % 4], 34));
             } catch (Exception ignored) { }
         }
-        if (rows.size() == 1) rows.add(JuanWidget.row(context, R.layout.item_chip, "No upcoming notes", chips[0], 38));
+        if (rows.size() == 1) rows.add(JuanWidget.row(context, R.layout.item_note, "No upcoming notes", chips[0], 34));
         return rows;
     }
 }
