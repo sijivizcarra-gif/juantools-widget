@@ -4,11 +4,11 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
-import android.os.Bundle;
+import android.content.Intent;
 import android.graphics.Typeface;
+import android.os.Bundle;
 import android.text.SpannableString;
 import android.text.style.StyleSpan;
-import android.view.View;
 import android.widget.RemoteViews;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -22,31 +22,50 @@ import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** This month, with a dot on days that have a deadline or a note. */
+/** This month and its notes. Big: only the notes scroll. Small: dates and notes scroll together. */
 public class CalendarWidget extends AppWidgetProvider {
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        for (int id : ids) manager.updateAppWidget(id, views(context, JuanWidget.height(manager, id)));
+        for (int id : ids) update(context, manager, id);
     }
 
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
-        manager.updateAppWidget(id, views(context, JuanWidget.height(manager, id)));
+        update(context, manager, id);
     }
 
     static void refresh(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        for (int id : manager.getAppWidgetIds(new ComponentName(context, CalendarWidget.class))) {
-            manager.updateAppWidget(id, views(context, JuanWidget.height(manager, id)));
-        }
+        for (int id : manager.getAppWidgetIds(new ComponentName(context, CalendarWidget.class))) update(context, manager, id);
     }
 
-    private static RemoteViews views(Context context, int height) {
+    private static void update(Context context, AppWidgetManager manager, int id) {
+        List<JuanWidget.Row> weeks = weeks(context);
+        List<JuanWidget.Row> notes = notes(context);
+        int top = 92; // header, weekdays and bottom padding
+        for (JuanWidget.Row row : weeks) top += row.height;
+        int all = top;
+        for (JuanWidget.Row row : notes) all += row.height;
+        int height = JuanWidget.height(context, manager, id);
+        boolean scroll = all > height;
+        // Room for the whole month plus the label and one note.
+        boolean monthFits = top + 62 <= height;
+
+        RemoteViews views = new RemoteViews(context.getPackageName(), scroll ? R.layout.widget_cal_scroll : R.layout.widget_cal);
+        Calendar now = new GregorianCalendar();
+        views.setTextViewText(R.id.head_title, JuanWidget.title(context));
+        views.setTextViewText(R.id.month, now.getDisplayName(Calendar.MONTH, Calendar.LONG, Locale.US) + " " + now.get(Calendar.YEAR));
+        views.setOnClickPendingIntent(R.id.card_box, JuanWidget.open(context));
+        views.removeAllViews(R.id.body);
+        if (!scroll || monthFits) for (JuanWidget.Row row : weeks) views.addView(R.id.body, row.views);
+        if (!scroll) for (JuanWidget.Row row : notes) views.addView(R.id.body, row.views);
+        else JuanWidget.list(context, views, id, monthFits ? "notes" : "month");
+        manager.updateAppWidget(id, views);
+        if (scroll) manager.notifyAppWidgetViewDataChanged(id, R.id.list);
+    }
+
+    static List<JuanWidget.Row> weeks(Context context) {
         String pack = context.getPackageName();
-        Calendar mo = new GregorianCalendar();
-        mo.set(Calendar.DAY_OF_MONTH, 1);
-        boolean small = height < 90 + (mo.get(Calendar.DAY_OF_WEEK) - 1 + mo.getActualMaximum(Calendar.DAY_OF_MONTH) + 6) / 7 * 34;
-        RemoteViews views = new RemoteViews(pack, small ? R.layout.widget_cal_small : R.layout.widget_cal);
         JSONObject data = JuanWidget.data(context);
         JSONObject notes = data == null ? null : data.optJSONObject("c");
         JSONArray deadlines = data == null ? null : data.optJSONArray("d");
@@ -58,15 +77,14 @@ public class CalendarWidget extends AppWidgetProvider {
 
         Calendar now = new GregorianCalendar();
         int year = now.get(Calendar.YEAR), month = now.get(Calendar.MONTH), today = now.get(Calendar.DAY_OF_MONTH);
-        views.setTextViewText(R.id.head_title, JuanWidget.title(context));
-        views.setTextViewText(R.id.month, now.getDisplayName(Calendar.MONTH, Calendar.LONG, Locale.US) + " " + year);
         Calendar first = new GregorianCalendar(year, month, 1);
         int blank = first.get(Calendar.DAY_OF_WEEK) - 1;
         int days = first.getActualMaximum(Calendar.DAY_OF_MONTH);
+        float scale = Math.max(1f, context.getResources().getConfiguration().fontScale);
 
-        views.removeAllViews(R.id.grid);
+        List<JuanWidget.Row> weeks = new ArrayList<>();
         for (int start = 0; start < blank + days; start += 7) {
-            RemoteViews row = new RemoteViews(pack, small ? R.layout.cal_row_small : R.layout.cal_row);
+            RemoteViews row = new RemoteViews(pack, R.layout.cal_row);
             for (int i = start; i < start + 7; i++) {
                 RemoteViews cell = new RemoteViews(pack, R.layout.cal_cell);
                 int day = i - blank + 1;
@@ -84,36 +102,39 @@ public class CalendarWidget extends AppWidgetProvider {
                 cell.setTextColor(R.id.dot, dot);
                 row.addView(R.id.row, cell);
             }
-            views.addView(R.id.grid, row);
+            row.setOnClickFillInIntent(R.id.row, new Intent());
+            weeks.add(new JuanWidget.Row(row, Math.round(32 * scale)));
         }
+        return weeks;
+    }
 
-        String todayKey = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, today);
+    static List<JuanWidget.Row> notes(Context context) {
+        JSONObject data = JuanWidget.data(context);
+        JSONObject notes = data == null ? null : data.optJSONObject("c");
+        String today = String.format(Locale.US, "%1$tY-%1$tm-%1$td", new GregorianCalendar());
         List<String> upcoming = new ArrayList<>();
         if (notes != null) {
             for (Iterator<String> keys = notes.keys(); keys.hasNext(); ) {
                 String key = keys.next();
-                if (key.compareTo(todayKey) >= 0) upcoming.add(key);
+                if (key.compareTo(today) >= 0) upcoming.add(key);
             }
         }
         Collections.sort(upcoming);
-        CharSequence[] lines = { "No upcoming notes", "", "", "" };
-        for (int i = 0; i < Math.min(4, upcoming.size()); i++) {
-            String[] date = upcoming.get(i).split("-");
+
+        List<JuanWidget.Row> rows = new ArrayList<>();
+        rows.add(JuanWidget.row(context, R.layout.item_label, "NOTES", 0, 24));
+        int[] chips = { R.drawable.chip_mint, R.drawable.chip_lilac, R.drawable.chip_cream, R.drawable.chip_pink };
+        for (String key : upcoming) {
+            String[] date = key.split("-");
             try {
                 Calendar c = new GregorianCalendar(Integer.parseInt(date[0]), Integer.parseInt(date[1]) - 1, Integer.parseInt(date[2]));
                 String when = c.getDisplayName(Calendar.MONTH, Calendar.SHORT, Locale.US) + " " + c.get(Calendar.DAY_OF_MONTH);
-                SpannableString line = new SpannableString(when + "   " + notes.optString(upcoming.get(i)).replace('\n', ' '));
+                SpannableString line = new SpannableString(when + "   " + notes.optString(key).replace('\n', ' '));
                 line.setSpan(new StyleSpan(Typeface.BOLD), 0, when.length(), 0);
-                lines[i] = line;
+                rows.add(JuanWidget.row(context, R.layout.item_chip, line, chips[(rows.size() - 1) % 4], 38));
             } catch (Exception ignored) { }
         }
-        // Header, weekdays and label take about 90dp, each week 34dp, each note 34dp.
-        int room = height - 90 - (blank + days + 6) / 7 * 34;
-        int count = Math.max(0, Math.min(4, room / 34));
-        int[] ids = { R.id.n1, R.id.n2, R.id.n3, R.id.n4 };
-        for (int i = 0; i < ids.length; i++) JuanWidget.line(views, ids[i], i < count ? lines[i] : "");
-        views.setViewVisibility(R.id.notes_label, count > 0 ? View.VISIBLE : View.GONE);
-        views.setOnClickPendingIntent(R.id.card_box, JuanWidget.open(context));
-        return views;
+        if (rows.size() == 1) rows.add(JuanWidget.row(context, R.layout.item_chip, "No upcoming notes", chips[0], 38));
+        return rows;
     }
 }

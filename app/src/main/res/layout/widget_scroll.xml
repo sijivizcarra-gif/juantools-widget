@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+<LinearLayout android:id="@+id/card_box" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:paddingBottom="10dp" android:background="@drawable/bg">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:padding="14dp" android:background="@drawable/head">
+<ImageView android:layout_width="34dp" android:layout_height="34dp" android:src="@drawable/mascot" android:contentDescription="@string/title" />
+<TextView android:id="@+id/head_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginTop="0dp" android:textColor="@color/ink" android:textSize="17sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:layout_weight="1" android:layout_marginStart="8dp" android:text="@string/title" />
+<TextView android:id="@+id/goals" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="0dp" android:textColor="@color/ink" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:background="@drawable/chip_lilac" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="3dp" android:paddingBottom="3dp" />
+</LinearLayout>
+<ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:paddingStart="12dp" android:paddingEnd="12dp" android:divider="@null" android:dividerHeight="0dp" android:scrollbars="none" />
+</LinearLayout>
+</LinearLayout>

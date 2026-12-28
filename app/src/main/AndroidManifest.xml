@@ -26,5 +26,7 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/cal_info" />
         </receiver>
+        <service android:name=".ListService" android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
     </application>
 </manifest>
