@@ -161,7 +161,7 @@ public class JuanWidget extends AppWidgetProvider {
                 JSONArray item = list.getJSONArray(i);
                 String[] date = item.getString(1).split("-");
                 long left = day(Integer.parseInt(date[0]), Integer.parseInt(date[1]), Integer.parseInt(date[2])) - today;
-                if (left >= 0) upcoming.add(new String[] { String.format("%08d", left), item.getString(0) });
+                if (left >= 0) upcoming.add(new String[] { String.format(java.util.Locale.US, "%08d", left), item.getString(0) });
             } catch (Exception ignored) { }
         }
         Collections.sort(upcoming, (a, b) -> a[0].compareTo(b[0]));
