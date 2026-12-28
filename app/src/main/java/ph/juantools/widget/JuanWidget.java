@@ -166,7 +166,7 @@ public class JuanWidget extends AppWidgetProvider {
         }
         Collections.sort(upcoming, (a, b) -> a[0].compareTo(b[0]));
         StringBuilder text = new StringBuilder();
-        for (int i = 0; i < Math.min(6, upcoming.size()); i++) {
+        for (int i = 0; i < Math.min(30, upcoming.size()); i++) {
             int left = Integer.parseInt(upcoming.get(i)[0]);
             if (i > 0) text.append('\n');
             text.append(left == 0 ? "Today" : left == 1 ? "Tomorrow" : left + " days").append(" \u00b7 ").append(upcoming.get(i)[1]);

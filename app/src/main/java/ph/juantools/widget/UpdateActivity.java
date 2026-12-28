@@ -52,7 +52,7 @@ public class UpdateActivity extends Activity {
     private boolean save(Uri uri) {
         try {
             String data = uri.getQueryParameter("d");
-            if (data == null || data.length() > 16000) return false;
+            if (data == null || data.length() > 60000) return false;
             String json = new String(Base64.decode(data, Base64.URL_SAFE), "UTF-8");
             new JSONObject(json); // only keep readable data
             getSharedPreferences("widget", MODE_PRIVATE).edit().putString("data", json).apply();
