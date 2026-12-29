@@ -8,5 +8,7 @@
     <color name="pink">#593841</color>
     <color name="cream">#544A34</color>
     <color name="mint">#2C4E38</color>
+    <color name="due_red">#FFB4AB</color>
+    <color name="due_amber">#F2D675</color>
     <color name="due">#FF8A80</color>
 </resources>

@@ -20,6 +20,8 @@ public class ListService extends RemoteViewsService {
                 List<JuanWidget.Row> next = new ArrayList<>();
                 if ("tasks".equals(kind)) {
                     next.addAll(JuanWidget.rows(context));
+                } else if ("due".equals(kind)) {
+                    next.addAll(JuanWidget.dueRows(context));
                 } else {
                     if ("month".equals(kind)) next.addAll(CalendarWidget.weeks(context));
                     next.addAll(CalendarWidget.notes(context));
