@@ -21,6 +21,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.GregorianCalendar;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -153,14 +155,24 @@ public class JuanWidget extends AppWidgetProvider {
         return title;
     }
 
-    /** "13 hrs · Name" becomes a big 13, a small "hrs" and a bold name. */
+    /** "2 days 5 hrs", "13 hrs" or "3 days". */
+    static String left(long hours) {
+        long days = hours / 24, rest = hours % 24;
+        String d = days + (days == 1 ? " day" : " days"), h = rest + (rest == 1 ? " hr" : " hrs");
+        if (days == 0) return h;
+        return rest == 0 ? d : d + " " + h;
+    }
+
+    /** "2 days 5 hrs · Name" gets big bold numbers, small units and a bold name. */
     static CharSequence styleDue(String line) {
         String[] part = line.split(" \u00b7 ", 2);
         if (part.length < 2) return line;
         SpannableString text = new SpannableString(part[0] + "    " + part[1]);
-        int number = part[0].indexOf(' ');
-        text.setSpan(new StyleSpan(Typeface.BOLD), 0, number, 0);
-        text.setSpan(new RelativeSizeSpan(1.3f), 0, number, 0);
+        Matcher number = Pattern.compile("\\d+").matcher(part[0]);
+        while (number.find()) {
+            text.setSpan(new StyleSpan(Typeface.BOLD), number.start(), number.end(), 0);
+            text.setSpan(new RelativeSizeSpan(1.3f), number.start(), number.end(), 0);
+        }
         text.setSpan(new StyleSpan(Typeface.BOLD), text.length() - part[1].length(), text.length(), 0);
         return text;
     }
@@ -193,7 +205,7 @@ public class JuanWidget extends AppWidgetProvider {
         for (int i = 0; i < Math.min(30, upcoming.size()); i++) {
             long hours = ((Long) upcoming.get(i)[0] + 3599999L) / 3600000L;
             if (i > 0) text.append('\n');
-            text.append(hours + (hours == 1 ? " hr" : " hrs")).append(" \u00b7 ").append(upcoming.get(i)[1]);
+            text.append(left(hours)).append(" \u00b7 ").append(upcoming.get(i)[1]);
         }
         return text.length() > 0 ? text.toString() : "No deadlines";
     }
