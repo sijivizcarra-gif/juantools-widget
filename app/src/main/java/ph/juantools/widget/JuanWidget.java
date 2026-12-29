@@ -1,5 +1,6 @@
 package ph.juantools.widget;
 
+import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
@@ -20,7 +21,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.GregorianCalendar;
 import java.util.List;
-import java.util.TimeZone;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -59,7 +59,39 @@ public class JuanWidget extends AppWidgetProvider {
             for (Row row : rows) views.addView(R.id.body, row.views);
         }
         manager.updateAppWidget(id, views);
+        schedule(context);
         if (scroll) manager.notifyAppWidgetViewDataChanged(id, R.id.list);
+    }
+
+    /** Gigisingin ang widget kapag nagbago ang bilang ng oras. Hindi ginigising ang naka-sleep na phone. */
+    static void schedule(Context context) {
+        JSONObject data = data(context);
+        JSONArray list = data == null ? null : data.optJSONArray("d");
+        long now = System.currentTimeMillis(), next = Long.MAX_VALUE;
+        for (int i = 0; list != null && i < list.length(); i++) {
+            long left = due(list.optJSONArray(i)) - now;
+            if (left > 0) next = Math.min(next, now + (left - 1) % 3600000L + 1000);
+        }
+        if (next == Long.MAX_VALUE) return;
+        int[] ids = AppWidgetManager.getInstance(context).getAppWidgetIds(new ComponentName(context, JuanWidget.class));
+        Intent update = new Intent(context, JuanWidget.class).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
+        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        alarms.set(AlarmManager.RTC, next, PendingIntent.getBroadcast(context, 2, update,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+    }
+
+    /** Oras ng deadline sa millis. Kapag walang oras, katapusan ng araw. 0 kapag sira. */
+    static long due(JSONArray item) {
+        try {
+            String[] date = item.getString(1).split("-");
+            String time = item.optString(2);
+            String[] at = (time.isEmpty() ? "23:59" : time).split(":");
+            return new GregorianCalendar(Integer.parseInt(date[0]), Integer.parseInt(date[1]) - 1, Integer.parseInt(date[2]),
+                    Integer.parseInt(at[0]), Integer.parseInt(at[1])).getTimeInMillis();
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     /** One line of the widget and its rough height in dp. */
@@ -121,19 +153,14 @@ public class JuanWidget extends AppWidgetProvider {
         return title;
     }
 
-    /** "3 days · Name" becomes a big 3, a small "days" and a bold name. */
+    /** "13 hrs · Name" becomes a big 13, a small "hrs" and a bold name. */
     static CharSequence styleDue(String line) {
         String[] part = line.split(" \u00b7 ", 2);
         if (part.length < 2) return line;
-        boolean counted = part[0].endsWith(" days");
-        String when = counted ? part[0].substring(0, part[0].length() - 5) : part[0];
-        String unit = counted ? " days" : "";
-        SpannableString text = new SpannableString(when + unit + "    " + part[1]);
-        text.setSpan(new StyleSpan(Typeface.BOLD), 0, when.length(), 0);
-        if (counted) {
-            text.setSpan(new RelativeSizeSpan(1.3f), 0, when.length(), 0);
-            text.setSpan(new RelativeSizeSpan(0.8f), when.length(), when.length() + unit.length(), 0);
-        }
+        SpannableString text = new SpannableString(part[0] + "    " + part[1]);
+        int number = part[0].indexOf(' ');
+        text.setSpan(new StyleSpan(Typeface.BOLD), 0, number, 0);
+        text.setSpan(new RelativeSizeSpan(1.3f), 0, number, 0);
         text.setSpan(new StyleSpan(Typeface.BOLD), text.length() - part[1].length(), text.length(), 0);
         return text;
     }
@@ -150,34 +177,24 @@ public class JuanWidget extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** The nearest deadlines. Days are counted again on every refresh. */
+    /** The nearest deadlines. Hours are counted again on every refresh. */
     static String deadlines(JSONArray list) {
         if (list == null) return "No deadlines";
-        GregorianCalendar now = new GregorianCalendar();
-        long today = day(now.get(GregorianCalendar.YEAR), now.get(GregorianCalendar.MONTH) + 1, now.get(GregorianCalendar.DAY_OF_MONTH));
-        List<String[]> upcoming = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        List<Object[]> upcoming = new ArrayList<>();
         for (int i = 0; i < list.length(); i++) {
-            try {
-                JSONArray item = list.getJSONArray(i);
-                String[] date = item.getString(1).split("-");
-                long left = day(Integer.parseInt(date[0]), Integer.parseInt(date[1]), Integer.parseInt(date[2])) - today;
-                if (left >= 0) upcoming.add(new String[] { String.format(java.util.Locale.US, "%08d", left), item.getString(0) });
-            } catch (Exception ignored) { }
+            JSONArray item = list.optJSONArray(i);
+            if (item == null) continue;
+            long left = due(item) - now;
+            if (left > 0) upcoming.add(new Object[] { left, item.optString(0) });
         }
-        Collections.sort(upcoming, (a, b) -> a[0].compareTo(b[0]));
+        Collections.sort(upcoming, (a, b) -> Long.compare((Long) a[0], (Long) b[0]));
         StringBuilder text = new StringBuilder();
         for (int i = 0; i < Math.min(30, upcoming.size()); i++) {
-            int left = Integer.parseInt(upcoming.get(i)[0]);
+            long hours = ((Long) upcoming.get(i)[0] + 3599999L) / 3600000L;
             if (i > 0) text.append('\n');
-            text.append(left == 0 ? "Today" : left == 1 ? "Tomorrow" : left + " days").append(" \u00b7 ").append(upcoming.get(i)[1]);
+            text.append(hours + (hours == 1 ? " hr" : " hrs")).append(" \u00b7 ").append(upcoming.get(i)[1]);
         }
         return text.length() > 0 ? text.toString() : "No deadlines";
-    }
-
-    private static long day(int year, int month, int date) {
-        GregorianCalendar c = new GregorianCalendar(TimeZone.getTimeZone("UTC"));
-        c.clear();
-        c.set(year, month - 1, date);
-        return c.getTimeInMillis() / 86400000L;
     }
 }
