@@ -74,15 +74,19 @@ public class JuanWidget extends AppWidgetProvider {
         long now = System.currentTimeMillis(), next = Long.MAX_VALUE;
         for (int i = 0; list != null && i < list.length(); i++) {
             long left = due(list.optJSONArray(i)) - now;
-            if (left > 0) next = Math.min(next, now + (left - 1) % 3600000L + 1000);
+            // Kada minuto sa huling oras, kada oras kapag mas malayo pa.
+            if (left > 0) next = Math.min(next, now + (left - 1) % (left > 3600000L ? 3600000L : 60000L) + 500);
         }
         if (next == Long.MAX_VALUE) return;
         int[] ids = AppWidgetManager.getInstance(context).getAppWidgetIds(new ComponentName(context, JuanWidget.class));
         Intent update = new Intent(context, JuanWidget.class).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
         AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        alarms.set(AlarmManager.RTC, next, PendingIntent.getBroadcast(context, 2, update,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        PendingIntent tick = PendingIntent.getBroadcast(context, 2, update,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        // Exact para hindi ma-late ang minuto. RTC: hindi ginigising ang phone.
+        if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) alarms.setExact(AlarmManager.RTC, next, tick);
+        else alarms.set(AlarmManager.RTC, next, tick);
     }
 
     /** Oras ng deadline sa millis. Kapag walang oras, katapusan ng araw. 0 kapag sira. */
@@ -207,9 +211,11 @@ public class JuanWidget extends AppWidgetProvider {
         Collections.sort(upcoming, (a, b) -> Long.compare((Long) a[0], (Long) b[0]));
         StringBuilder text = new StringBuilder();
         for (int i = 0; i < Math.min(30, upcoming.size()); i++) {
-            long hours = ((Long) upcoming.get(i)[0] + 3599999L) / 3600000L;
+            long ms = (Long) upcoming.get(i)[0];
+            long mins = (ms + 59999L) / 60000L;
+            String time = mins < 60 ? mins + (mins == 1 ? " min" : " mins") : left((ms + 3599999L) / 3600000L);
             if (i > 0) text.append('\n');
-            text.append(left(hours)).append(" \u00b7 ").append(upcoming.get(i)[1]);
+            text.append(time).append(" \u00b7 ").append(upcoming.get(i)[1]);
         }
         return text.length() > 0 ? text.toString() : "No deadlines";
     }
